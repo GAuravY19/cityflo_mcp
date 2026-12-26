@@ -11,6 +11,10 @@ The deterministic worst-three ranking for this run is: R-33, R-27, R-14.
 - Not-late verdict: adjusted median <= threshold AND adjusted late rate < 30%
 - Ranking: adjusted median descending; adjusted late rate descending; adjusted p90 descending; persistent late days descending; usable trip count descending
 
+## Operational context
+
+Events not numerically applied in this run: OPS-001, OPS-002, OPS-003, OPS-004, OPS-005, OPS-006.
+
 ## Data-quality summary
 
 - Rows loaded: 5292
@@ -22,7 +26,7 @@ The deterministic worst-three ranking for this run is: R-33, R-27, R-14.
 
 | Route | Verdict | Trips | Passenger median | Adjusted median | Adjusted late rate | Late days | Evidence |
 |---|---|---:|---:|---:|---:|---:|---|
-| R-33 | borderline | 104 | 5.0 | 5.0 | 47.1% | 2/7 | T1-04286, T1-04310, T1-04324, T1-04307, T1-04314 |
+| R-33 | late | 104 | 5.0 | 5.0 | 47.1% | 2/7 | T1-04286, T1-04310, T1-04324, T1-04307, T1-04314 |
 | R-27 | borderline | 143 | 4.0 | 4.0 | 43.4% | 3/7 | T1-03500, T1-03487, T1-03477, T1-03520, T1-03445 |
 | R-14 | borderline | 118 | 4.0 | 4.0 | 43.2% | 2/7 | T1-01778, T1-01678, T1-01668, T1-01784, T1-01676 |
 | R-26 | borderline | 103 | 4.0 | 4.0 | 42.7% | 4/7 | T1-03314, T1-03332, T1-03384, T1-03331, T1-03340 |
@@ -62,6 +66,51 @@ The deterministic worst-three ranking for this run is: R-33, R-27, R-14.
 | R-06 | not_late | 117 | 0.0 | 0.0 | 5.1% | 0/7 | T1-00653, T1-00693, T1-00649, T1-00639, T1-00682 |
 | R-16 | not_late | 146 | 0.0 | 0.0 | 4.8% | 0/7 | T1-02025, T1-01994, T1-01968, T1-01967, T1-01922 |
 | R-29 | not_late | 151 | 0.0 | 0.0 | 4.0% | 0/7 | T1-03796, T1-03781, T1-03816, T1-03791, T1-03701 |
+
+## Consequential calls
+
+### R-33 — late
+
+- **Rule:** adjusted median > threshold AND adjusted late rate >= 30% AND persistent late days >= 2
+- **Breaking case:** `T1-04286`. R-33 matches all criteria for being late with an adjusted median of 5.0 minutes, an adjusted late rate of 47.12%, and 2 persistent late days.
+- **Cost and who pays:** Priya incurs high operational cost through passenger refund queue exposure given the 47.12% adjusted late rate and persistent delays absorbed by riders.
+- **What would change my mind:** A reduction in adjusted median lateness below 5.0 minutes and a drop in adjusted late rate below 30%.
+
+### R-27 — borderline
+
+- **Rule:** adjusted median <= threshold AND adjusted late rate < 30% (borderline exception for high tail delay and high late rate spikes)
+- **Breaking case:** `T1-03500`. Although the adjusted median is 4.0 minutes (below the strict 5.0 threshold), the adjusted late rate of 43.36% and 3 persistent late days make this a severe borderline case.
+- **Cost and who pays:** Priya faces escalating refund claims due to high passenger p90 delay of 14.0 minutes, impacting rider retention.
+- **What would change my mind:** Consistently lower daily late rates across all observed days and a passenger p90 delay below 10 minutes.
+
+### R-14 — borderline
+
+- **Rule:** adjusted median <= threshold AND adjusted late rate < 30% (borderline exception for intense daily late rate spikes up to 81.25%)
+- **Breaking case:** `T1-01778`. R-14 has an adjusted median of 4.0 minutes, but experiences extreme daily volatility with late rates reaching over 80% on 2026-08-04, making it borderline.
+- **Cost and who pays:** Priya absorbs rider dissatisfaction costs from severe intermittent lateness spikes on specific days.
+- **What would change my mind:** Elimination of extreme daily late rate spikes above 50% and lower overall passenger late rates.
+
+### R-26 — borderline
+
+- **Rule:** adjusted median <= threshold AND adjusted late rate < 30%
+- **Breaking case:** `T1-03314`. Borderline due to 4 persistent late days and a 42.72% adjusted late rate despite a 4.0 minute median.
+- **Cost and who pays:** Priya incurs moderate costs through passenger refund queue exposure.
+- **What would change my mind:** Persistent late days dropping to zero and median lateness remaining strictly below 3.0 minutes.
+
+### R-37 — borderline
+
+- **Rule:** adjusted median <= threshold AND adjusted late rate < 30%
+- **Breaking case:** `T1-04787`. Borderline classification due to a 40% adjusted late rate despite a 4.0 minute median.
+- **Cost and who pays:** Rider impact is balanced by moderate overall lateness, managed by Priya.
+- **What would change my mind:** A consistent drop in daily late rates below 30%.
+
+### R-31 — borderline
+
+- **Rule:** adjusted median <= threshold AND adjusted late rate < 30%
+- **Breaking case:** `T1-04071`. Meets borderline status with an adjusted late rate near the threshold at 33.04%.
+- **Cost and who pays:** Low refund queue exposure with acceptable rider impact.
+- **What would change my mind:** Adjusted late rate falling well below 30%.
+
 
 ## Reproducibility note
 

@@ -10,6 +10,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from .analysis import analyze_routes
+from .adjudicator import FinalAdjudicationError, adjudicate_routes
 from .artifacts import write_decision_artifacts
 from .lateness import calculate_raw_lateness
 from .loader import load_bundle
@@ -32,6 +33,7 @@ def _run_pipeline(
     late_threshold_min: float,
     route_scope_map: dict[str, list[str]] | None,
     top_n: int,
+    include_final_adjudication: bool = False,
 ) -> tuple[dict[str, Any], Any, Any, Any]:
     bundle = load_bundle(Path(data_dir) if data_dir else DEFAULT_DATA_DIR)
     validation = validate_bundle(bundle)
@@ -73,6 +75,19 @@ def _run_pipeline(
         events,
         route_scope_map=route_scope_map,
     )
+    if include_final_adjudication:
+        try:
+            adjudication = adjudicate_routes(result, adjusted.trips, events)
+        except FinalAdjudicationError as exc:
+            raise RuntimeError(str(exc)) from exc
+        decision_by_route = {decision.route: decision for decision in adjudication.route_decisions}
+        for route in result["routes"]:
+            decision = decision_by_route[route["route"]]
+            route["deterministic_verdict"] = route["verdict"]
+            route["verdict"] = decision.verdict
+            route["model_rank"] = decision.rank
+        result["worst_three"] = list(adjudication.worst_three)
+        result["final_adjudication"] = adjudication.model_dump(mode="json")
     return result, raw, analysis, adjusted
 
 
@@ -84,6 +99,7 @@ def analyze_route_review(
     route_scope_map: dict[str, list[str]] | None = None,
     top_n: int = 3,
     transcript_decisions: list[dict[str, str]] | None = None,
+    use_ai_verdict: bool = True,
 ) -> dict[str, Any]:
     """Analyze all routes and return verdicts plus the worst-three ranking.
 
@@ -95,12 +111,15 @@ def analyze_route_review(
         raise ValueError("top_n must be at least 1")
     if late_threshold_min < 0:
         raise ValueError("late_threshold_min cannot be negative")
+    if use_ai_verdict and not use_llm_context:
+        raise ValueError("use_ai_verdict requires use_llm_context=true")
     result, _, _, _ = _run_pipeline(
         data_dir,
         use_llm_context=use_llm_context,
         late_threshold_min=late_threshold_min,
         route_scope_map=route_scope_map,
         top_n=top_n,
+        include_final_adjudication=use_ai_verdict,
     )
     decision_path, ledger_path = write_decision_artifacts(
         result,
@@ -130,6 +149,7 @@ def get_route_evidence(
         late_threshold_min=late_threshold_min,
         route_scope_map=route_scope_map,
         top_n=3,
+        include_final_adjudication=False,
     )
     matching = [item for item in result["routes"] if item["route"] == route]
     if not matching:

@@ -39,6 +39,15 @@ def _render_decision_markdown(result: Mapping[str, Any]) -> str:
     routes = result.get("routes", [])
     worst_three = result.get("worst_three", [])
     quality = result.get("data_quality", {})
+    final_adjudication = result.get("final_adjudication", {})
+    model_decisions = {
+        item.get("route"): item
+        for item in final_adjudication.get("route_decisions", [])
+    }
+    consequential_routes = [
+        route for route in routes
+        if route.get("route") in worst_three or route.get("verdict") == "borderline"
+    ]
     lines = [
         "# Cityflo route review decision record",
         "",
@@ -52,6 +61,12 @@ def _render_decision_markdown(result: Mapping[str, Any]) -> str:
         f"- Late verdict: {rule.get('late_verdict')}",
         f"- Not-late verdict: {rule.get('not_late_verdict')}",
         "- Ranking: " + "; ".join(rule.get("ranking", [])),
+        "",
+        "## Operational context",
+        "",
+        "Events not numerically applied in this run: "
+        + ", ".join(result.get("event_ids_not_applied", []))
+        + ".",
         "",
         "## Data-quality summary",
         "",
@@ -71,6 +86,25 @@ def _render_decision_markdown(result: Mapping[str, Any]) -> str:
             f"{route['passenger_median_delay_min']:.1f} | {route['adjusted_median_lateness_min']:.1f} | "
             f"{route['adjusted_late_rate']:.1%} | {route['persistent_late_days']}/{route['observed_days']} | "
             f"{', '.join(route.get('supporting_trip_ids', []))} |"
+        )
+    lines.extend(["", "## Consequential calls", ""])
+    for route in consequential_routes:
+        model_decision = model_decisions.get(route.get("route"), {})
+        evidence = route.get("supporting_trip_ids", [])
+        first_trip = model_decision.get(
+            "breaking_case_trip_id",
+            evidence[0] if evidence else "no supporting trip id",
+        )
+        lines.extend(
+            [
+                f"### {route['route']} — {route['verdict']}",
+                "",
+                f"- **Rule:** {model_decision.get('rule', rule.get('late_verdict'))}",
+                f"- **Breaking case:** `{first_trip}`. {model_decision.get('rationale', 'The decision uses the full route distribution and daily consistency.')}",
+                f"- **Cost and who pays:** {model_decision.get('cost_and_payer', 'A late call can affect the depot head incentive; a not-late call can leave rider refunds and ratings exposed.')}",
+                f"- **What would change my mind:** {model_decision.get('what_would_change_my_mind', 'A new observation that materially changes the adjusted route metrics.')}",
+                "",
+            ]
         )
     lines.extend(
         [
