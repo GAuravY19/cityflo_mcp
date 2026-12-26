@@ -1,6 +1,6 @@
-# Cityflo Route Review MCP Server
+# Route Review MCP Server
 
-This project is an MCP server for Priya's weekly Cityflo route review.
+This project is an MCP server for weekly route review.
 
 The operational question is:
 
